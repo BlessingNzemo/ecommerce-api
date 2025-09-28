@@ -813,6 +813,6 @@ SOFTWARE.
 
 **⭐ Si ce projet vous aide, pensez à lui donner une étoile !**
 
-[![GitHub stars](https://img.shields.io/github/stars/votre-username/ecommerce-api?style=social)](https://github.com/votre-username/ecommerce-api/stargazers)
+[![GitHub stars](https://img.shields.io/github/stars/BlessingNzemo/ecommerce-api?style=social)](https://github.com/BlessingNzemo/ecommerce-api/stargazers)
 
 </div>
