@@ -1,0 +1,48 @@
+# Fichiers de configuration sensibles
+.env
+.env.local
+.env.production
+
+# Logs et debug
+logs/*.log
+logs/*.txt
+debug_api.php
+diagnostic.php
+test_*.php
+NUL
+
+# Dossiers de cache et temporaires
+tmp/
+temp/
+cache/
+*.tmp
+*.temp
+
+# Images uploadées (optionnel - à ajuster selon vos besoins)
+public/uploads/products/*
+!public/uploads/products/.gitkeep
+
+# Fichiers système
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Fichiers d'éditeur
+.vscode/settings.json
+.idea/
+*.swp
+*.swo
+*~
+
+# Fichiers de build et dépendances (si vous utilisez Composer)
+vendor/
+composer.lock
+
+# Fichiers Windows spécifiques
+*.lnk
+ehthumbs.db
+
+# Scripts d'installation/test locaux
+install.bat
+install.sh
+tests_curl_*.sh

@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>E-commerce API Client</title>
+    <link rel="stylesheet" href="css/style.css">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+</head>
+<body>
+    <!-- Navigation -->
+    <nav class="navbar">
+        <div class="nav-container">
+            <h1 class="nav-title">
+                <i class="fas fa-shopping-cart"></i>
+                E-commerce API Client
+            </h1>
+            <div class="nav-actions">
+                <button class="btn btn-primary" onclick="showCreateModal()">
+                    <i class="fas fa-plus"></i> Nouveau Produit
+                </button>
+                <button class="btn btn-secondary" onclick="refreshProducts()">
+                    <i class="fas fa-sync-alt"></i> Actualiser
+                </button>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Filtres et recherche -->
+    <div class="container">
+        <div class="filters-section">
+            <div class="search-container">
+                <input type="text" id="searchInput" placeholder="Rechercher un produit..." class="search-input">
+                <button onclick="searchProducts()" class="btn btn-primary">
+                    <i class="fas fa-search"></i>
+                </button>
+            </div>
+            <div class="filters-container">
+                <input type="number" id="priceMin" placeholder="Prix min (€)" class="filter-input">
+                <input type="number" id="priceMax" placeholder="Prix max (€)" class="filter-input">
+                <button onclick="filterProducts()" class="btn btn-secondary">Filtrer</button>
+                <button onclick="clearFilters()" class="btn btn-light">Effacer</button>
+            </div>
+        </div>
+
+        <!-- Liste des produits -->
+        <div class="products-section">
+            <div class="section-header">
+                <h2><i class="fas fa-box"></i> Produits (<span id="productCount">0</span>)</h2>
+                <div class="view-toggle">
+                    <button onclick="setViewMode('grid')" class="view-btn active" data-view="grid">
+                        <i class="fas fa-th"></i>
+                    </button>
+                    <button onclick="setViewMode('list')" class="view-btn" data-view="list">
+                        <i class="fas fa-list"></i>
+                    </button>
+                </div>
+            </div>
+            
+            <div id="loadingSpinner" class="loading">
+                <i class="fas fa-spinner fa-spin"></i> Chargement...
+            </div>
+            
+            <div id="productsList" class="products-grid">
+                <!-- Les produits seront chargés ici -->
+            </div>
+            
+            <div id="noProducts" class="no-products" style="display: none;">
+                <i class="fas fa-box-open"></i>
+                <h3>Aucun produit trouvé</h3>
+                <p>Commencez par ajouter votre premier produit</p>
+                <button class="btn btn-primary" onclick="showCreateModal()">
+                    <i class="fas fa-plus"></i> Créer un produit
+                </button>
+            </div>
+        </div>
+
+        <!-- Pagination -->
+        <div id="pagination" class="pagination" style="display: none;">
+            <!-- Pagination sera générée dynamiquement -->
+        </div>
+    </div>
+
+    <!-- Modal Création/Édition Produit -->
+    <div id="productModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 id="modalTitle"><i class="fas fa-plus"></i> Nouveau Produit</h3>
+                <button class="close-btn" onclick="closeModal()">&times;</button>
+            </div>
+            <form id="productForm" class="modal-body">
+                <div class="form-group">
+                    <label for="sku">SKU *</label>
+                    <input type="text" id="sku" name="sku" required maxlength="100">
+                </div>
+                <div class="form-group">
+                    <label for="name">Nom du produit *</label>
+                    <input type="text" id="name" name="name" required maxlength="255">
+                </div>
+                <div class="form-group">
+                    <label for="description">Description</label>
+                    <textarea id="description" name="description" rows="4"></textarea>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="price">Prix (€) *</label>
+                        <input type="number" id="price" name="price" step="0.01" min="0" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="currency">Devise</label>
+                        <select id="currency" name="currency">
+                            <option value="EUR">EUR</option>
+                            <option value="USD">USD</option>
+                            <option value="GBP">GBP</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="stock">Stock *</label>
+                        <input type="number" id="stock" name="stock" min="0" required>
+                    </div>
+                </div>
+            </form>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-light" onclick="closeModal()">Annuler</button>
+                <button type="submit" form="productForm" class="btn btn-primary" id="submitBtn">
+                    <i class="fas fa-save"></i> Enregistrer
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Upload Image -->
+    <div id="imageModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3><i class="fas fa-image"></i> Upload d'image</h3>
+                <button class="close-btn" onclick="closeImageModal()">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div id="imagePreview" class="image-preview" style="display: none;">
+                    <img id="previewImg" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" alt="Preview">
+                </div>
+                <div class="upload-area" id="uploadArea">
+                    <i class="fas fa-cloud-upload-alt"></i>
+                    <p>Glissez votre image ici ou cliquez pour sélectionner</p>
+                    <input type="file" id="imageFile" accept="image/jpeg,image/jpg,image/png,image/webp">
+                </div>
+                <div class="file-info">
+                    <small>Formats acceptés : JPG, PNG, WEBP - Max 5MB</small>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-light" onclick="closeImageModal()">Annuler</button>
+                <button type="button" class="btn btn-primary" onclick="uploadImage()" id="uploadBtn">
+                    <i class="fas fa-upload"></i> Upload
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast notifications -->
+    <div id="toastContainer" class="toast-container"></div>
+
+    <script src="js/app.js"></script>
+</body>
+</html>
