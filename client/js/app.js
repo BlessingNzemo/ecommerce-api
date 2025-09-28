@@ -7,9 +7,21 @@
 
 class ECommerceAPI {
     constructor() {
-        this.apiUrl = 'http://localhost:8081/api';
+        // Vérifier que la configuration est chargée
+        if (typeof window.APP_CONFIG === 'undefined') {
+            console.error('❌ Configuration non chargée. Vérifiez que config.php est accessible.');
+            // Configuration de fallback
+            this.apiUrl = 'http://localhost:8080/ecommerce-api/public/api';
+            this.uploadsUrl = 'http://localhost:8080/ecommerce-api/public/uploads';
+        } else {
+            // Utiliser la configuration dynamique
+            this.apiUrl = window.APP_CONFIG.API_BASE_URL;
+            this.uploadsUrl = window.APP_CONFIG.UPLOADS_URL;
+            console.log('✅ Configuration API chargée:', this.apiUrl);
+        }
+        
         this.currentPage = 1;
-        this.currentLimit = 12;
+        this.currentLimit = window.APP_CONFIG?.DEFAULT_PAGINATION_LIMIT || 12;
         this.currentFilters = {};
         this.currentProduct = null;
         this.viewMode = 'grid';
@@ -30,6 +42,45 @@ class ECommerceAPI {
             e.preventDefault();
             this.saveProduct();
         });
+
+        // Upload d'image dans le formulaire
+        const productImageInput = document.getElementById('productImage');
+        const productUploadArea = document.getElementById('productUploadArea');
+        
+        if (productImageInput) {
+            productImageInput.addEventListener('change', (e) => {
+                this.handleProductImageChange(e);
+            });
+        }
+
+        if (productUploadArea) {
+            productUploadArea.addEventListener('click', () => {
+                this.triggerImageUpload();
+            });
+
+            // Support drag & drop pour la zone d'upload du formulaire
+            productUploadArea.addEventListener('dragover', (e) => {
+                e.preventDefault();
+                productUploadArea.classList.add('dragover');
+            });
+
+            productUploadArea.addEventListener('dragleave', (e) => {
+                e.preventDefault();
+                productUploadArea.classList.remove('dragover');
+            });
+
+            productUploadArea.addEventListener('drop', (e) => {
+                e.preventDefault();
+                productUploadArea.classList.remove('dragover');
+                const files = e.dataTransfer.files;
+                if (files.length > 0) {
+                    // Simuler la sélection de fichier
+                    const input = document.getElementById('productImage');
+                    input.files = files;
+                    this.handleProductImageChange({ target: { files } });
+                }
+            });
+        }
 
         // Recherche en temps réel
         const searchInput = document.getElementById('searchInput');
@@ -72,41 +123,108 @@ class ECommerceAPI {
     }
 
     setupImageUpload() {
+        // Gestion de l'upload intégré dans le formulaire
+        const productUploadArea = document.getElementById('productUploadArea');
+        const productImageInput = document.getElementById('productImage');
+
+        if (productUploadArea && productImageInput) {
+            // Drag & Drop pour le formulaire principal
+            productUploadArea.addEventListener('dragover', (e) => {
+                e.preventDefault();
+                productUploadArea.classList.add('dragover');
+            });
+
+            productUploadArea.addEventListener('dragleave', (e) => {
+                e.preventDefault();
+                productUploadArea.classList.remove('dragover');
+            });
+
+            productUploadArea.addEventListener('drop', (e) => {
+                e.preventDefault();
+                productUploadArea.classList.remove('dragover');
+                const files = e.dataTransfer.files;
+                if (files.length > 0) {
+                    this.handleProductImagePreview(files[0]);
+                    productImageInput.files = files;
+                }
+            });
+
+            // Clic sur la zone d'upload
+            productUploadArea.addEventListener('click', () => {
+                productImageInput.click();
+            });
+
+            // Changement de fichier
+            productImageInput.addEventListener('change', (e) => {
+                if (e.target.files.length > 0) {
+                    this.handleProductImagePreview(e.target.files[0]);
+                }
+            });
+        }
+
+        // Ancien système pour le modal séparé (à conserver pour compatibilité)
         const uploadArea = document.getElementById('uploadArea');
         const fileInput = document.getElementById('imageFile');
 
-        // Drag & Drop
-        uploadArea.addEventListener('dragover', (e) => {
-            e.preventDefault();
-            uploadArea.classList.add('dragover');
-        });
+        if (uploadArea && fileInput) {
+            // Drag & Drop
+            uploadArea.addEventListener('dragover', (e) => {
+                e.preventDefault();
+                uploadArea.classList.add('dragover');
+            });
 
-        uploadArea.addEventListener('dragleave', (e) => {
-            e.preventDefault();
-            uploadArea.classList.remove('dragover');
-        });
+            uploadArea.addEventListener('dragleave', (e) => {
+                e.preventDefault();
+                uploadArea.classList.remove('dragover');
+            });
 
-        uploadArea.addEventListener('drop', (e) => {
-            e.preventDefault();
-            uploadArea.classList.remove('dragover');
-            const files = e.dataTransfer.files;
-            if (files.length > 0) {
-                this.handleImagePreview(files[0]);
-                fileInput.files = files;
-            }
-        });
+            uploadArea.addEventListener('drop', (e) => {
+                e.preventDefault();
+                uploadArea.classList.remove('dragover');
+                const files = e.dataTransfer.files;
+                if (files.length > 0) {
+                    this.handleImagePreview(files[0]);
+                    fileInput.files = files;
+                }
+            });
 
-        // Clic sur la zone d'upload
-        uploadArea.addEventListener('click', () => {
-            fileInput.click();
-        });
+            // Clic sur la zone d'upload
+            uploadArea.addEventListener('click', () => {
+                fileInput.click();
+            });
 
-        // Changement de fichier
-        fileInput.addEventListener('change', (e) => {
-            if (e.target.files.length > 0) {
-                this.handleImagePreview(e.target.files[0]);
-            }
-        });
+            // Changement de fichier
+            fileInput.addEventListener('change', (e) => {
+                if (e.target.files.length > 0) {
+                    this.handleImagePreview(e.target.files[0]);
+                }
+            });
+        }
+    }
+
+    handleProductImagePreview(file) {
+        // Validation du fichier
+        const allowedTypes = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp'];
+        if (!allowedTypes.includes(file.type)) {
+            this.showToast('Format de fichier non supporté', 'error');
+            return;
+        }
+
+        if (file.size > 5 * 1024 * 1024) { // 5MB
+            this.showToast('Le fichier est trop volumineux (max 5MB)', 'error');
+            return;
+        }
+
+        // Prévisualisation
+        const reader = new FileReader();
+        reader.onload = (e) => {
+            const preview = document.getElementById('productImagePreview');
+            const img = document.getElementById('productPreviewImg');
+            img.src = e.target.result;
+            preview.classList.add('show');
+            document.getElementById('productUploadArea').style.display = 'none';
+        };
+        reader.readAsDataURL(file);
     }
 
     handleImagePreview(file) {
@@ -150,6 +268,10 @@ class ECommerceAPI {
             const data = await response.json();
 
             if (data.success) {
+                // Sauvegarder les données pour les changements de vue
+                this.lastProducts = data.data;
+                this.lastPagination = data.meta?.pagination;
+                
                 this.renderProducts(data.data);
                 this.renderPagination(data.meta?.pagination);
                 this.updateProductCount(data.meta?.pagination?.total || data.data.length);
@@ -204,6 +326,12 @@ class ECommerceAPI {
             const data = await response.json();
 
             if (data.success) {
+                // Si un produit a été créé/modifié et qu'il y a une image à uploader
+                const imageFile = document.getElementById('productImage').files[0];
+                if (imageFile && data.data && data.data.id) {
+                    await this.uploadProductImage(data.data.id, imageFile);
+                }
+
                 this.showToast(
                     this.currentProduct ? 'Produit modifié avec succès' : 'Produit créé avec succès', 
                     'success'
@@ -222,10 +350,54 @@ class ECommerceAPI {
         }
     }
 
-    async deleteProduct(id, name) {
-        if (!confirm(`Êtes-vous sûr de vouloir supprimer "${name}" ?`)) {
-            return;
+    async uploadProductImage(productId, imageFile) {
+        const formData = new FormData();
+        formData.append('image', imageFile);
+
+        try {
+            const response = await fetch(`${this.apiUrl}/products/${productId}/image`, {
+                method: 'POST',
+                headers: {
+                    'Accept': 'application/json'
+                },
+                body: formData
+            });
+
+            const data = await response.json();
+
+            if (!data.success) {
+                this.showToast('Erreur lors de l\'upload de l\'image: ' + (data.error?.message || 'Erreur inconnue'), 'error');
+            }
+        } catch (error) {
+            console.error('Erreur upload image:', error);
+            this.showToast('Erreur lors de l\'upload de l\'image', 'error');
         }
+    }
+
+    async deleteProduct(id, name) {
+        // Stocker les informations pour la confirmation
+        this.deleteProductData = { id, name };
+        
+        // Afficher le modal de confirmation
+        const modal = document.getElementById('confirmDeleteModal');
+        const message = document.getElementById('confirmDeleteMessage');
+        
+        message.textContent = `Voulez-vous vraiment supprimer le produit "${name}" ? Cette action est irréversible.`;
+        
+        modal.classList.add('show');
+        document.body.style.overflow = 'hidden';
+    }
+
+    async confirmDelete() {
+        if (!this.deleteProductData) return;
+
+        const { id, name } = this.deleteProductData;
+        const confirmBtn = document.getElementById('confirmDeleteBtn');
+        const originalText = confirmBtn.innerHTML;
+        
+        // Afficher le loader
+        confirmBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Suppression...';
+        confirmBtn.disabled = true;
 
         try {
             const response = await fetch(`${this.apiUrl}/products/${id}`, {
@@ -240,13 +412,24 @@ class ECommerceAPI {
             if (data.success) {
                 this.showToast('Produit supprimé avec succès', 'success');
                 this.loadProducts();
+                this.closeConfirmDeleteModal();
             } else {
                 this.showToast(data.error?.message || 'Erreur lors de la suppression', 'error');
             }
         } catch (error) {
             console.error('Erreur API:', error);
             this.showToast('Erreur de connexion à l\'API', 'error');
+        } finally {
+            confirmBtn.innerHTML = originalText;
+            confirmBtn.disabled = false;
         }
+    }
+
+    closeConfirmDeleteModal() {
+        const modal = document.getElementById('confirmDeleteModal');
+        modal.classList.remove('show');
+        document.body.style.overflow = '';
+        this.deleteProductData = null;
     }
 
     async uploadImage() {
@@ -295,7 +478,7 @@ class ECommerceAPI {
 
     // ===== UI RENDERING =====
 
-    renderProducts(products) {
+    renderProducts(products, animate = false) {
         const container = document.getElementById('productsList');
         const noProducts = document.getElementById('noProducts');
 
@@ -306,9 +489,33 @@ class ECommerceAPI {
         }
 
         noProducts.style.display = 'none';
-        container.className = this.viewMode === 'grid' ? 'products-grid' : 'products-list';
+        
+        // Animation de transition si demandée
+        if (animate) {
+            container.style.opacity = '0.7';
+            container.style.transform = 'translateY(10px)';
+        }
+        
+        // Appliquer la nouvelle classe de vue
+        const newClassName = this.viewMode === 'grid' ? 'products-grid' : 'products-list';
+        container.className = newClassName;
 
-        container.innerHTML = products.map(product => this.renderProductCard(product)).join('');
+        // Générer le HTML des produits
+        const productsHTML = products.map(product => this.renderProductCard(product)).join('');
+        
+        // Appliquer le contenu avec ou sans animation
+        if (animate) {
+            setTimeout(() => {
+                container.innerHTML = productsHTML;
+                // Restaurer l'opacité après un court délai
+                setTimeout(() => {
+                    container.style.opacity = '1';
+                    container.style.transform = 'translateY(0)';
+                }, 50);
+            }, 150);
+        } else {
+            container.innerHTML = productsHTML;
+        }
     }
 
     renderProductCard(product) {
@@ -317,13 +524,22 @@ class ECommerceAPI {
         
         const stockText = product.stock > 0 ? `${product.stock} en stock` : 'Rupture de stock';
         
+        // Construction de l'URL de l'image
+        let imageHtml;
+        if (product.image_url) {
+            // Si image_url contient déjà le domaine, l'utiliser tel quel
+            const imageUrl = product.image_url.startsWith('http') 
+                ? product.image_url 
+                : `${this.uploadsUrl}/products/${product.image_url}`;
+            imageHtml = `<img src="${imageUrl}" alt="${product.name}" onerror="this.parentElement.innerHTML='<i class=\\'fas fa-image\\'></i>'">`;
+        } else {
+            imageHtml = `<i class="fas fa-image"></i>`;
+        }
+        
         return `
             <div class="product-card" data-id="${product.id}">
                 <div class="product-image ${product.image_url ? '' : 'no-image'}">
-                    ${product.image_url ? 
-                        `<img src="http://localhost:8081${product.image_url}" alt="${product.name}">` :
-                        `<i class="fas fa-image"></i>`
-                    }
+                    ${imageHtml}
                     <button class="image-upload-btn" onclick="api.showImageModal(${product.id})" title="Changer l'image">
                         <i class="fas fa-camera"></i>
                     </button>
@@ -352,11 +568,24 @@ class ECommerceAPI {
 
     renderPagination(pagination) {
         const container = document.getElementById('pagination');
+        const infoContainer = document.getElementById('paginationInfo');
         
         if (!pagination || pagination.total_pages <= 1) {
             container.style.display = 'none';
+            infoContainer.style.display = 'none';
             return;
         }
+
+        // Afficher les informations de pagination
+        const startItem = ((pagination.current_page - 1) * pagination.per_page) + 1;
+        const endItem = Math.min(pagination.current_page * pagination.per_page, pagination.total);
+        
+        infoContainer.innerHTML = `
+            <i class="fas fa-info-circle"></i>
+            Affichage de ${startItem} à ${endItem} sur ${pagination.total} produit${pagination.total > 1 ? 's' : ''}
+            (Page ${pagination.current_page} sur ${pagination.total_pages})
+        `;
+        infoContainer.style.display = 'block';
 
         container.style.display = 'flex';
         
@@ -365,42 +594,47 @@ class ECommerceAPI {
         // Bouton précédent
         paginationHTML += `
             <button onclick="api.changePage(${pagination.current_page - 1})" 
-                    ${pagination.has_prev ? '' : 'disabled'}>
+                    ${pagination.has_prev ? '' : 'disabled'} title="Page précédente">
                 <i class="fas fa-chevron-left"></i>
             </button>
         `;
         
-        // Numéros de page
+        // Bouton première page (si on est loin du début)
+        if (pagination.current_page > 3) {
+            paginationHTML += `
+                <button onclick="api.changePage(1)" title="Première page">1</button>
+                ${pagination.current_page > 4 ? '<span>...</span>' : ''}
+            `;
+        }
+        
+        // Pages autour de la page courante
         const startPage = Math.max(1, pagination.current_page - 2);
         const endPage = Math.min(pagination.total_pages, pagination.current_page + 2);
-        
-        if (startPage > 1) {
-            paginationHTML += `<button onclick="api.changePage(1)">1</button>`;
-            if (startPage > 2) {
-                paginationHTML += `<span>...</span>`;
-            }
-        }
         
         for (let i = startPage; i <= endPage; i++) {
             paginationHTML += `
                 <button onclick="api.changePage(${i})" 
-                        ${i === pagination.current_page ? 'class="active"' : ''}>
+                        ${i === pagination.current_page ? 'class="active"' : ''} 
+                        title="Page ${i}">
                     ${i}
                 </button>
             `;
         }
         
-        if (endPage < pagination.total_pages) {
-            if (endPage < pagination.total_pages - 1) {
-                paginationHTML += `<span>...</span>`;
-            }
-            paginationHTML += `<button onclick="api.changePage(${pagination.total_pages})">${pagination.total_pages}</button>`;
+        // Bouton dernière page (si on est loin de la fin)
+        if (pagination.current_page < pagination.total_pages - 2) {
+            paginationHTML += `
+                ${pagination.current_page < pagination.total_pages - 3 ? '<span>...</span>' : ''}
+                <button onclick="api.changePage(${pagination.total_pages})" title="Dernière page">
+                    ${pagination.total_pages}
+                </button>
+            `;
         }
         
         // Bouton suivant
         paginationHTML += `
             <button onclick="api.changePage(${pagination.current_page + 1})" 
-                    ${pagination.has_next ? '' : 'disabled'}>
+                    ${pagination.has_next ? '' : 'disabled'} title="Page suivante">
                 <i class="fas fa-chevron-right"></i>
             </button>
         `;
@@ -419,7 +653,24 @@ class ECommerceAPI {
         const form = document.getElementById('productForm');
         form.reset();
         
+        // Reset image preview
+        this.resetImagePreview();
+        
         this.showModal();
+    }
+
+    resetImagePreview() {
+        const preview = document.getElementById('productImagePreview');
+        const uploadArea = document.getElementById('productUploadArea');
+        const imageInput = document.getElementById('productImage');
+        
+        if (preview) preview.classList.remove('show');
+        if (uploadArea) uploadArea.style.display = 'block';
+        if (imageInput) imageInput.value = '';
+    }
+
+    removeImagePreview() {
+        this.resetImagePreview();
     }
 
     async editProduct(id) {
@@ -449,6 +700,24 @@ class ECommerceAPI {
         document.getElementById('price').value = (product.price_cents / 100).toFixed(2);
         document.getElementById('currency').value = product.currency;
         document.getElementById('stock').value = product.stock;
+        
+        // Afficher l'image existante si présente
+        if (product.image_url) {
+            const preview = document.getElementById('productImagePreview');
+            const img = document.getElementById('productPreviewImg');
+            const uploadArea = document.getElementById('productUploadArea');
+            
+            const imageUrl = product.image_url.startsWith('http') 
+                ? product.image_url 
+                : `${this.uploadsUrl}/products/${product.image_url}`;
+            
+            img.src = imageUrl;
+            img.alt = `Image de ${product.name}`;
+            preview.style.display = 'block';
+            uploadArea.style.display = 'none';
+        } else {
+            this.resetImagePreview();
+        }
     }
 
     showModal() {
@@ -462,6 +731,9 @@ class ECommerceAPI {
         modal.classList.remove('show');
         document.body.style.overflow = '';
         this.currentProduct = null;
+        
+        // Reset la prévisualisation d'image
+        this.resetImagePreview();
     }
 
     showImageModal(productId) {
@@ -521,16 +793,38 @@ class ECommerceAPI {
     }
 
     setViewMode(mode) {
+        // Vérifier si le mode a vraiment changé
+        if (this.viewMode === mode) {
+            return;
+        }
+
         this.viewMode = mode;
         
-        // Update buttons
+        // Mettre à jour les boutons de vue
         document.querySelectorAll('.view-btn').forEach(btn => {
             btn.classList.remove('active');
         });
-        document.querySelector(`[data-view="${mode}"]`).classList.add('active');
         
-        // Re-render products
-        this.renderProducts(this.lastProducts || []);
+        const activeBtn = document.querySelector(`[data-view="${mode}"]`);
+        if (activeBtn) {
+            activeBtn.classList.add('active');
+        }
+        
+        // Afficher un feedback visuel temporaire
+        this.showToast(mode === 'grid' ? 'Vue grille activée' : 'Vue liste activée', 'success');
+        
+        // Re-render les produits avec la nouvelle vue avec animation
+        if (this.lastProducts && this.lastProducts.length > 0) {
+            this.renderProducts(this.lastProducts, true);
+            
+            // Re-render la pagination si elle existe
+            if (this.lastPagination) {
+                this.renderPagination(this.lastPagination);
+            }
+        } else {
+            // Si pas de données en cache, recharger
+            this.loadProducts();
+        }
     }
 
     refreshProducts() {
@@ -588,6 +882,72 @@ class ECommerceAPI {
             }, 300);
         }, 4000);
     }
+
+    // ===== IMAGE UPLOAD DANS LE FORMULAIRE =====
+
+    triggerImageUpload() {
+        document.getElementById('productImage').click();
+    }
+
+    handleProductImageChange(event) {
+        const file = event.target.files[0];
+        if (!file) return;
+
+        // Validation du fichier
+        const allowedTypes = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp'];
+        if (!allowedTypes.includes(file.type)) {
+            this.showToast('Format de fichier non supporté. Utilisez JPG, PNG ou WebP.', 'error');
+            event.target.value = ''; // Reset input
+            return;
+        }
+
+        if (file.size > 5 * 1024 * 1024) { // 5MB
+            this.showToast('Le fichier est trop volumineux (maximum 5MB)', 'error');
+            event.target.value = ''; // Reset input
+            return;
+        }
+
+        // Afficher la prévisualisation
+        const reader = new FileReader();
+        reader.onload = (e) => {
+            const preview = document.getElementById('productImagePreview');
+            const img = document.getElementById('productPreviewImg');
+            const uploadArea = document.getElementById('productUploadArea');
+            
+            img.src = e.target.result;
+            img.alt = 'Aperçu de l\'image sélectionnée';
+            preview.style.display = 'block';
+            uploadArea.style.display = 'none';
+
+            console.log('✅ Image chargée et prévisualisée');
+        };
+        
+        reader.onerror = () => {
+            this.showToast('Erreur lors de la lecture du fichier', 'error');
+        };
+
+        reader.readAsDataURL(file);
+    }
+
+    removeProductImage() {
+        const fileInput = document.getElementById('productImage');
+        const preview = document.getElementById('productImagePreview');
+        const img = document.getElementById('productPreviewImg');
+        const uploadArea = document.getElementById('productUploadArea');
+
+        // Reset input file
+        fileInput.value = '';
+        
+        // Cacher la prévisualisation
+        preview.style.display = 'none';
+        img.src = '';
+        img.alt = '';
+        
+        // Afficher la zone d'upload
+        uploadArea.style.display = 'block';
+
+        console.log('🗑️ Image supprimée');
+    }
 }
 
 // Initialize API client when DOM is loaded
@@ -605,3 +965,8 @@ window.setViewMode = (mode) => window.api.setViewMode(mode);
 window.closeModal = () => window.api.closeModal();
 window.closeImageModal = () => window.api.closeImageModal();
 window.uploadImage = () => window.api.uploadImage();
+window.confirmDelete = () => window.api.confirmDelete();
+window.closeConfirmDeleteModal = () => window.api.closeConfirmDeleteModal();
+window.removeProductImage = () => window.api.removeProductImage();
+window.triggerImageUpload = () => window.api.triggerImageUpload();
+window.removeImagePreview = () => window.api.removeImagePreview();

@@ -71,53 +71,58 @@ body {
     white-space: nowrap;
 }
 
+/* Boutons d'actions principales - Orange */
 .btn-primary {
-    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    background: #ff7900;
     color: white;
 }
 
 .btn-primary:hover {
-    transform: translateY(-2px);
-    box-shadow: 0 8px 25px rgba(102, 126, 234, 0.3);
+    background: #e66d00;
+    transform: translateY(-1px);
 }
 
+/* Boutons secondaires - Noir */
 .btn-secondary {
-    background: #6c757d;
+    background: #000000;
     color: white;
 }
 
 .btn-secondary:hover {
-    background: #5a6268;
+    background: #333333;
     transform: translateY(-1px);
 }
 
+/* Boutons neutres - Noir */
 .btn-light {
-    background: #f8f9fa;
-    color: #333;
-    border: 1px solid #dee2e6;
+    background: #000000;
+    color: white;
+    border: 1px solid #333333;
 }
 
 .btn-light:hover {
-    background: #e9ecef;
+    background: #333333;
 }
 
+/* Boutons de suppression/danger - Noir */
 .btn-danger {
-    background: #dc3545;
+    background: #000000;
     color: white;
 }
 
 .btn-danger:hover {
-    background: #c82333;
+    background: #333333;
     transform: translateY(-1px);
 }
 
+/* Boutons de succès/validation - Orange */
 .btn-success {
-    background: #28a745;
+    background: #ff7900;
     color: white;
 }
 
 .btn-success:hover {
-    background: #218838;
+    background: #e66d00;
 }
 
 .btn-sm {
@@ -208,13 +213,13 @@ body {
     border-radius: 6px;
     cursor: pointer;
     transition: all 0.2s ease;
-    color: #6c757d;
+    color: #333333;
 }
 
 .view-btn.active,
 .view-btn:hover {
-    background: white;
-    color: #667eea;
+    background: #ff7900;
+    color: white;
     box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
 }
 
@@ -224,12 +229,22 @@ body {
     grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
     gap: 1.5rem;
     margin-bottom: 2rem;
+    opacity: 1;
+    transition: opacity 0.3s ease, transform 0.3s ease;
 }
 
 .products-list {
     display: flex;
     flex-direction: column;
     gap: 1rem;
+    opacity: 1;
+    transition: opacity 0.3s ease, transform 0.3s ease;
+}
+
+/* Transition pour le changement de vue */
+.products-container.changing {
+    opacity: 0.7;
+    transform: translateY(10px);
 }
 
 .product-card {
@@ -272,7 +287,8 @@ body {
     position: absolute;
     top: 10px;
     right: 10px;
-    background: rgba(255, 255, 255, 0.9);
+    background: #ff7900;
+    color: white;
     border: none;
     border-radius: 50%;
     width: 40px;
@@ -290,8 +306,7 @@ body {
 }
 
 .image-upload-btn:hover {
-    background: white;
-    color: #667eea;
+    background: #e66d00;
     transform: scale(1.1);
 }
 
@@ -428,7 +443,7 @@ body {
     border: none;
     font-size: 1.5rem;
     cursor: pointer;
-    color: #6c757d;
+    color: #333333;
     width: 32px;
     height: 32px;
     display: flex;
@@ -439,8 +454,8 @@ body {
 }
 
 .close-btn:hover {
-    background: #f8f9fa;
-    color: #333;
+    background: #000000;
+    color: white;
 }
 
 .modal-body {
@@ -455,6 +470,35 @@ body {
     display: flex;
     gap: 1rem;
     justify-content: flex-end;
+}
+
+/* ===== MODAL DE CONFIRMATION DE SUPPRESSION ===== */
+.modal-sm .modal-content {
+    max-width: 450px;
+    margin: 15vh auto;
+}
+
+.confirm-delete-content {
+    text-align: center;
+    padding: 1rem;
+}
+
+.confirm-delete-content .warning-icon {
+    font-size: 4rem;
+    color: #ff7900;
+    margin-bottom: 1rem;
+}
+
+.confirm-delete-content h4 {
+    margin: 1rem 0 0.5rem 0;
+    color: #333;
+    font-size: 1.4rem;
+}
+
+.confirm-delete-content p {
+    color: #666;
+    margin: 0.5rem 0 1.5rem 0;
+    font-size: 1rem;
 }
 
 /* ===== FORMULAIRES ===== */
@@ -540,14 +584,66 @@ body {
 
 .image-preview {
     text-align: center;
-    margin-bottom: 1rem;
+    margin-top: 1rem;
+    position: relative;
+    display: none;
+}
+
+.image-preview.show {
+    display: block;
 }
 
 .image-preview img {
     max-width: 100%;
-    max-height: 300px;
+    max-height: 200px;
     border-radius: 8px;
     box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+}
+
+.remove-image-btn {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    background: #000000;
+    color: white;
+    border: none;
+    border-radius: 50%;
+    width: 30px;
+    height: 30px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.2s ease;
+}
+
+.remove-image-btn:hover {
+    background: #ff7900;
+    transform: scale(1.1);
+}
+
+.upload-content {
+    text-align: center;
+}
+
+.upload-content i {
+    font-size: 2rem;
+    margin-bottom: 0.5rem;
+    color: #6c757d;
+}
+
+.upload-content p {
+    margin: 0.5rem 0;
+    color: #333;
+    font-weight: 500;
+}
+
+.upload-content small {
+    color: #6c757d;
+}
+
+.hidden {
+    display: none !important;
 }
 
 .file-info {
@@ -605,7 +701,7 @@ body {
     padding: 0.5rem 1rem;
     border: 1px solid #e2e8f0;
     background: white;
-    color: #4a5568;
+    color: #333333;
     border-radius: 6px;
     cursor: pointer;
     transition: all 0.2s ease;
@@ -613,14 +709,33 @@ body {
 
 .pagination button:hover,
 .pagination button.active {
-    background: #667eea;
+    background: #ff7900;
     color: white;
-    border-color: #667eea;
+    border-color: #ff7900;
 }
 
 .pagination button:disabled {
     opacity: 0.5;
     cursor: not-allowed;
+    background: #f8f9fa;
+    color: #6c757d;
+}
+
+.pagination span {
+    padding: 0.5rem;
+    color: #666;
+    font-weight: 500;
+}
+
+.pagination-info {
+    text-align: center;
+    margin-bottom: 1rem;
+    color: #666;
+    font-size: 0.9rem;
+    padding: 0.5rem;
+    background: #f8f9fa;
+    border-radius: 6px;
+    border: 1px solid #e2e8f0;
 }
 
 /* ===== NOTIFICATIONS TOAST ===== */

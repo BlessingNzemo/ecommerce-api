@@ -75,6 +75,9 @@
             </div>
         </div>
 
+        <!-- Informations de pagination -->
+        <div id="paginationInfo" class="pagination-info" style="display: none;"></div>
+
         <!-- Pagination -->
         <div id="pagination" class="pagination" style="display: none;">
             <!-- Pagination sera générée dynamiquement -->
@@ -119,6 +122,25 @@
                         <input type="number" id="stock" name="stock" min="0" required>
                     </div>
                 </div>
+                
+                <!-- Section Upload d'image -->
+                <div class="form-group">
+                    <label for="productImage">Image du produit</label>
+                    <div class="upload-area" id="productUploadArea">
+                        <div class="upload-content">
+                            <i class="fas fa-cloud-upload-alt"></i>
+                            <p>Glissez votre image ici ou cliquez pour sélectionner</p>
+                            <small>JPG, PNG, WebP - Max 5MB</small>
+                        </div>
+                        <input type="file" id="productImage" name="image" accept="image/*" hidden>
+                    </div>
+                    <div class="image-preview" id="productImagePreview" style="display: none;">
+                        <img id="productPreviewImg" src="" alt="Aperçu">
+                        <button type="button" class="remove-image-btn" onclick="removeProductImage()">
+                            <i class="fas fa-times"></i>
+                        </button>
+                    </div>
+                </div>
             </form>
             <div class="modal-footer">
                 <button type="button" class="btn btn-light" onclick="closeModal()">Annuler</button>
@@ -158,9 +180,38 @@
         </div>
     </div>
 
+    <!-- Modal de confirmation de suppression -->
+    <div id="confirmDeleteModal" class="modal">
+        <div class="modal-content modal-sm">
+            <div class="modal-header">
+                <h3><i class="fas fa-exclamation-triangle"></i> Confirmer la suppression</h3>
+                <button class="close-btn" onclick="closeConfirmDeleteModal()">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div class="confirm-delete-content">
+                    <div class="warning-icon">
+                        <i class="fas fa-exclamation-triangle"></i>
+                    </div>
+                    <h4>Êtes-vous sûr ?</h4>
+                    <p id="confirmDeleteMessage">Cette action est irréversible.</p>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-light" onclick="closeConfirmDeleteModal()">
+                    <i class="fas fa-times"></i> Annuler
+                </button>
+                <button type="button" class="btn btn-danger" onclick="confirmDelete()" id="confirmDeleteBtn">
+                    <i class="fas fa-trash"></i> Supprimer
+                </button>
+            </div>
+        </div>
+    </div>
+
     <!-- Toast notifications -->
     <div id="toastContainer" class="toast-container"></div>
 
+    <!-- Configuration dynamique -->
+    <script src="config.php"></script>
     <script src="js/app.js"></script>
 </body>
 </html>
